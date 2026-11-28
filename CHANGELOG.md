@@ -1,6 +1,17 @@
 Changelog
 =========
 
+1.7.0 (??/??/2026)
+------------------
+
+- Added `hardware.Sensors` with every common sensor, values read on a background thread, device orientation from the rotation vector or the accelerometer and magnetometer, shake detection through `onShake` and a full sensor list
+- Sensors pause when the app goes to the background and resume when it comes back
+- Added `hardware.Flashlight` with torch on, off, toggle and strength levels on Android 13+
+- Added `media.TextToSpeech` with language, pitch and rate, queued or interrupting speech and `onFinished`
+- Added `security.Biometrics` with fingerprint and face authentication, device credential fallback, cancel, status, available types, lock screen and screen state
+- Added `tools.Poller` to check native results from Haxe without callbacks from other threads
+- The manifest now queries the text to speech service so it works on Android 11+, and asks for `USE_BIOMETRIC`
+
 1.6.0 (??/??/2026)
 ------------------
 

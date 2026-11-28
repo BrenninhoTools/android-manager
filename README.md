@@ -42,6 +42,10 @@ Great, now you can use the library!
 | `androidmanager.app.Notification` | Channels, notifications with progress, permission request |
 | `androidmanager.media.AudioManager` | Stream volume, audio focus events, headphones and output devices |
 | `androidmanager.os.Vibrator` | Vibration patterns, amplitudes, predefined effects, haptic feedback |
+| `androidmanager.hardware.Sensors` | Accelerometer, gyroscope, magnetometer, light, proximity, pressure, gravity, rotation vector and step sensors, device orientation, shake detection, sensor list |
+| `androidmanager.hardware.Flashlight` | Torch on and off with strength levels on Android 13+ |
+| `androidmanager.media.TextToSpeech` | Speak text with language, pitch and rate, finished events |
+| `androidmanager.security.Biometrics` | Fingerprint and face authentication with device credential fallback, biometric status, lock screen and screen state |
 | `androidmanager.content.FileManager` | File/folder pickers (SAF), copy between URIs and paths, list and import folders |
 | `androidmanager.content.Interface` | Toasts, alerts, confirm, input, list, single/multi choice and progress dialogs |
 | `androidmanager.content.Clipboard` | Read and write the clipboard |
@@ -267,6 +271,30 @@ Share.onShared.add(function(app) Interface.makeToast("Shared with " + app));
 ```
 
 Any file inside the app folders, `Android/media` or the shared storage can be shared. The extension includes its own read only content provider, so no `FileProvider` setup is needed. If the target app is not installed, the system share sheet opens instead, and the callback tells which app the player picked.
+
+## Sensors, flashlight, speech and biometrics
+
+```haxe
+Sensors.start(ROTATION_VECTOR);
+Sensors.enableShakeDetection();
+Sensors.onShake.add(force -> trace("Shake " + force));
+
+var orientation = Sensors.getOrientation();
+var light:Float = Sensors.getValue(LIGHT);
+
+Flashlight.setLevel(0.5);
+
+TextToSpeech.language = "pt-BR";
+TextToSpeech.speak("Boa sorte!");
+
+if (Biometrics.available)
+	Biometrics.authenticate({title: "Unlock your save", allowDeviceCredential: true}, result -> {
+		if (result.success)
+			Toast.makeText("Unlocked", Toast.LENGTH_SHORT);
+	});
+```
+
+Sensors pause on their own when the app goes to the background and come back when it returns. Values are read when you ask for them, so call `start` once and read every frame. `STEP_COUNTER` and `STEP_DETECTOR` need the `ACTIVITY_RECOGNITION` permission on Android 10+.
 
 ## Example
 
