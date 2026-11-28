@@ -1,6 +1,19 @@
 Changelog
 =========
 
+1.8.0 (??/??/2026)
+------------------
+
+- Added `os.SystemMonitor` with app CPU usage, per core frequencies, clusters and governors, CPU, GPU and skin temperatures, thermal zones, app and system memory, process info, kernel info and GPU info, plus a background monitor with `onUpdate` that pauses in the background
+- Added `os.Shell` to run commands sync or async with stdin, timeouts and cancelling, root detection, root requests and root commands, `getProp`, `getProps`, `getEnv` and `which`
+- Added `location.Location` with live updates (fused provider on Android 12+, GPS and network before that), one shot `getCurrent`, last known location, mock detection, geocoding, reverse geocoding, distance and bearing
+- Added `media.SpeechRecognizer` with partial results, confidence scores, on device recognition on Android 12+, silence length, volume level, typed errors and `listen`
+- Added `app.Scheduler` for local notifications at a date, after a delay or every day, restored after reboots, app updates and time changes, with exact alarms and payloads read on launch
+- Added `app.Packages` with launchable apps, package info, icons saved as PNG, signatures, default apps, APK install and uninstall
+- Added `tools.Jobs` and the Java `Jobs` class for background work polled from Haxe
+- Added the `android-manager-system` dependency, so manifest queries and the scheduler receiver are merged into the app (the text to speech query was never merged before)
+- New optional permission sets: `ANDROID_MANAGER_LOCATION`, `ANDROID_MANAGER_MICROPHONE`, `ANDROID_MANAGER_EXACT_ALARMS` and `ANDROID_MANAGER_INSTALL_PACKAGES`
+
 1.7.0 (??/??/2026)
 ------------------
 

@@ -8,6 +8,7 @@
 		<java path="project/src/main/java" />
 
 		<dependency name="android-manager-share" path="dependencies/share" />
+		<dependency name="android-manager-system" path="dependencies/system" />
 
 		<config:android extension="androidmanager.CallbackManager" />
 
@@ -24,6 +25,25 @@
 			<config:android permission="android.permission.DETECT_SCREEN_CAPTURE" />
 			<config:android permission="android.permission.USE_BIOMETRIC" />
 			<config:android permission="android.permission.USE_FINGERPRINT" />
+			<config:android permission="android.permission.RECEIVE_BOOT_COMPLETED" />
+		</section>
+
+		<section if="ANDROID_MANAGER_LOCATION">
+			<config:android permission="android.permission.ACCESS_COARSE_LOCATION" />
+			<config:android permission="android.permission.ACCESS_FINE_LOCATION" />
+		</section>
+
+		<section if="ANDROID_MANAGER_MICROPHONE">
+			<config:android permission="android.permission.RECORD_AUDIO" />
+		</section>
+
+		<section if="ANDROID_MANAGER_EXACT_ALARMS">
+			<config:android permission="android.permission.SCHEDULE_EXACT_ALARM" />
+		</section>
+
+		<section if="ANDROID_MANAGER_INSTALL_PACKAGES">
+			<config:android permission="android.permission.REQUEST_INSTALL_PACKAGES" />
+			<config:android permission="android.permission.REQUEST_DELETE_PACKAGES" />
 		</section>
 	</section>
 </extension>

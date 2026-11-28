@@ -2,7 +2,7 @@
 	"name": "android-manager",
 	"url": "https://github.com/BrenninhoTools/android-manager",
 	"license": "MIT",
-	"releasenote": "Sensors, flashlight, text to speech and biometrics. See CHANGELOG",
+	"releasenote": "System monitor, shell, location, speech recognition, scheduled notifications and packages. See CHANGELOG",
 	"tags": [
 		"android",
 		"files",
@@ -11,7 +11,7 @@
 		"manager"
 	],
 	"description": "A Haxe/Lime extension for android devices",
-	"version": "1.7.0",
+	"version": "1.8.0",
 	"contributors": [
 		"LumiCoder",
 		"StarNovaBR"

@@ -45,6 +45,12 @@ Great, now you can use the library!
 | `androidmanager.hardware.Sensors` | Accelerometer, gyroscope, magnetometer, light, proximity, pressure, gravity, rotation vector and step sensors, device orientation, shake detection, sensor list |
 | `androidmanager.hardware.Flashlight` | Torch on and off with strength levels on Android 13+ |
 | `androidmanager.media.TextToSpeech` | Speak text with language, pitch and rate, finished events |
+| `androidmanager.os.SystemMonitor` | Live CPU usage, per core frequencies, clusters and governors, CPU, GPU and skin temperatures, thermal zones, app and system memory, process, kernel and GPU info |
+| `androidmanager.os.Shell` | Run shell commands sync or async with timeouts and stdin, root detection and root commands, system properties and environment |
+| `androidmanager.location.Location` | GPS and network location with live updates, one shot current location, geocoding and reverse geocoding, distance and bearing |
+| `androidmanager.media.SpeechRecognizer` | Speech to text with partial results, confidence, on device recognition, volume level and errors |
+| `androidmanager.app.Scheduler` | Local notifications scheduled for a date, a delay or every day, kept after reboots, with exact alarms and payloads |
+| `androidmanager.app.Packages` | Installed apps, package info, icons, signatures, default apps, install APKs and uninstall packages |
 | `androidmanager.security.Biometrics` | Fingerprint and face authentication with device credential fallback, biometric status, lock screen and screen state |
 | `androidmanager.content.FileManager` | File/folder pickers (SAF), copy between URIs and paths, list and import folders |
 | `androidmanager.content.Interface` | Toasts, alerts, confirm, input, list, single/multi choice and progress dialogs |
@@ -296,6 +302,99 @@ if (Biometrics.available)
 
 Sensors pause on their own when the app goes to the background and come back when it returns. Values are read when you ask for them, so call `start` once and read every frame. `STEP_COUNTER` and `STEP_DETECTOR` need the `ACTIVITY_RECOGNITION` permission on Android 10+.
 
+## System monitor and shell
+
+```haxe
+SystemMonitor.start(500);
+SystemMonitor.onUpdate.add(sample -> {
+	fpsText.text = 'CPU ${sample.cpuUsage}% | ${sample.cpuTemperature} C | ${sample.rss} MB';
+});
+
+var cpu = SystemMonitor.getCpuInfo();
+var gpu = SystemMonitor.getGpuInfo();
+
+var result = Shell.exec("ls " + Context.getFilesDir());
+Shell.execAsync("pm list features", result -> Interface.makeToast(result.output));
+
+if (Shell.suAvailable)
+	Shell.requestRoot(granted -> {
+		if (granted)
+			Shell.execRoot("cat /proc/cpuinfo", result -> Interface.makeToast(result.output));
+	});
+
+var model:String = Shell.getProp("ro.product.model");
+```
+
+The monitor samples on a background thread, pauses when the app goes to the background and resumes when it returns. Some devices block thermal zones and CPU frequencies, in that case the temperatures are `-1` and the frequencies are `0`.
+
+## Location
+
+Add `<set name="ANDROID_MANAGER_LOCATION" />` to your project.xml to add the location permissions.
+
+```haxe
+Location.requestPermission(true, granted -> {
+	if (!granted)
+		return;
+
+	Location.getCurrent(data -> {
+		if (data != null)
+			Location.reverseGeocode(data.latitude, data.longitude, addresses -> {
+				if (addresses.length > 0)
+					Interface.makeToast(addresses[0].city);
+			});
+	});
+});
+
+Location.start({interval: 2000, highAccuracy: true});
+Location.onUpdate.add(data -> player.setPosition(data.latitude, data.longitude));
+```
+
+Live updates pause in the background and come back on resume. `getCurrent` uses a recent cached location when one exists.
+
+## Speech recognition
+
+Add `<set name="ANDROID_MANAGER_MICROPHONE" />` to your project.xml to add the `RECORD_AUDIO` permission.
+
+```haxe
+SpeechRecognizer.onPartial.add(text -> subtitle.text = text);
+SpeechRecognizer.onResults.add(results -> runCommand(results[0].text));
+SpeechRecognizer.onError.add(error -> Interface.makeToast("Error " + error));
+SpeechRecognizer.start({language: "pt-BR", preferOffline: true});
+
+SpeechRecognizer.listen(text -> answer.text = text == null ? "" : text);
+```
+
+The permission is requested on the first `start`. `volume` gives the microphone level while listening.
+
+## Scheduled notifications
+
+```haxe
+Notification.requestPermission();
+
+Scheduler.scheduleIn(1, "Energy full", "Come back and play!", 2 * Scheduler.HOUR);
+Scheduler.scheduleDaily(2, "Daily reward", "Your reward is waiting", 18, 30, {payload: "daily"});
+Scheduler.schedule(3, "Event", "The event started", new Date(2026, 11, 25, 9, 0, 0), {exact: true});
+
+if (Scheduler.launchPayload == "daily")
+	openRewards();
+```
+
+Notifications are stored and scheduled again after reboots, app updates and time changes. Exact alarms need `<set name="ANDROID_MANAGER_EXACT_ALARMS" />` and, on Android 12+, `Scheduler.requestExactPermission`. Without them the system may deliver a bit later to save battery.
+
+## Packages
+
+```haxe
+for (app in Packages.getLaunchableApps())
+	list.add(app.name, Packages.saveIcon(app.packageName, 96));
+
+var browser = Packages.getDefaultApp(BROWSER);
+var signature = Packages.getSignatures()[0];
+
+Packages.installApk(Context.getExternalFilesDir() + "/update.apk", installed -> {});
+```
+
+Installing and uninstalling need `<set name="ANDROID_MANAGER_INSTALL_PACKAGES" />`.
+
 ## Example
 
 ```haxe
@@ -316,7 +415,7 @@ Callback.interceptBackButton = true;
 Callback.onBackPressed.add(function() Interface.showConfirm("Exit", "Close the game?", "Yes", "No", Application.exit));
 ```
 
-The extension adds the `ACCESS_NETWORK_STATE` and `VIBRATE` permissions automatically. Define `ANDROID_MANAGER_NO_PERMISSIONS` to disable that. Notifications on Android 13+ require `POST_NOTIFICATIONS` in your project.xml.
+The extension adds the `ACCESS_NETWORK_STATE`, `VIBRATE` and `RECEIVE_BOOT_COMPLETED` permissions automatically. Define `ANDROID_MANAGER_NO_PERMISSIONS` to disable that. Notifications on Android 13+ require `POST_NOTIFICATIONS` in your project.xml.
 
 Callbacks coming from Java are delivered on the Haxe main thread when using Lime 8 or newer.
 
