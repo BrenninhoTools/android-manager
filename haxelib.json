@@ -2,7 +2,7 @@
 	"name": "android-manager",
 	"url": "https://github.com/BrenninhoTools/android-manager",
 	"license": "MIT",
-	"releasenote": "Accessibility, locale info, secure storage, shortcuts and downloads. See CHANGELOG",
+	"releasenote": "Game screenshots from the GPU and a crash fix for native screenshots. See CHANGELOG",
 	"tags": [
 		"android",
 		"files",
@@ -11,7 +11,7 @@
 		"manager"
 	],
 	"description": "A Haxe/Lime extension for android devices",
-	"version": "1.9.0",
+	"version": "1.10.0",
 	"contributors": [
 		"LumiCoder",
 		"StarNovaBR"

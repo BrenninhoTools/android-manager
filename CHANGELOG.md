@@ -1,6 +1,15 @@
 Changelog
 =========
 
+1.10.0 (??/??/2026)
+-------------------
+
+- Added `Screenshot.captureGame()`, which reads the game straight from the GPU (shaders and filters included), encodes it on a background thread and saves it to the gallery, a file or the share sheet
+- Added `Screenshot.saveImage()` to save any `lime.graphics.Image` the same way
+- Fixed a crash when a native screenshot finished: results now come back through a queue that the game reads on its own thread, instead of calling Haxe from an Android thread
+- Screenshot detection uses the same queue, so it no longer calls Haxe from another thread
+- `Screenshot.capture()` refuses views that are not a `SurfaceView` instead of crashing
+
 1.9.0 (??/??/2026)
 ------------------
 

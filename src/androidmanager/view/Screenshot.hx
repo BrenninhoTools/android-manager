@@ -3,6 +3,8 @@ package androidmanager.view;
 import androidmanager.app.Application;
 import androidmanager.content.Context;
 import androidmanager.content.Share;
+import androidmanager.content.Storage;
+import androidmanager.tools.Poller;
 #if android
 import androidmanager.jni.JNICache;
 #end
@@ -35,6 +37,19 @@ typedef ScreenshotOptions = {
 	@:optional var delay:Int;
 }
 
+typedef GameScreenshotOptions = {
+	@:optional var format:ScreenshotFormat;
+	@:optional var quality:Int;
+	@:optional var maxSize:Int;
+	@:optional var path:String;
+	@:optional var gallery:Bool;
+	@:optional var album:String;
+	@:optional var fileName:String;
+	@:optional var share:Bool;
+	@:optional var shareTitle:String;
+	@:optional var sound:Bool;
+}
+
 typedef ScreenshotResult = {
 	var path:Null<String>;
 	var uri:Null<String>;
@@ -58,6 +73,12 @@ class Screenshot {
 	public static var blocked(get, set):Bool;
 
 	public static var defaultFormat:ScreenshotFormat = PNG;
+	public static var gameBusy(default, null):Bool = false;
+
+	private static var nextId:Int = 0;
+	private static var pending:Map<Int, (Null<ScreenshotResult>, ?String) -> Void> = [];
+	private static var polling:Bool = false;
+	private static var detectionPolling:Bool = false;
 	public static var defaultFolder:String = "screenshots";
 
 	public static function capture(?path:String, ?options:ScreenshotOptions, ?callback:(result:Null<ScreenshotResult>, ?error:String) -> Void):Void {
@@ -195,7 +216,20 @@ class Screenshot {
 
 	public static function startDetection():Bool {
 		#if android
-		detecting = JNICache.call(CLASS, "startDetection", "(Lorg/haxe/lime/HaxeObject;)Z", [new DetectionHandler()], false);
+		detecting = JNICache.call(CLASS, "startDetection", "()Z", [], false);
+		if (detecting && !detectionPolling) {
+			detectionPolling = true;
+			Poller.add(function():Bool {
+				if (!detecting) {
+					detectionPolling = false;
+					return true;
+				}
+				var count:Int = invoke("pollDetections", "()I", [], 0);
+				for (_ in 0...count)
+					onUserScreenshot.dispatch();
+				return false;
+			});
+		}
 		return detecting;
 		#else
 		return false;
@@ -205,6 +239,167 @@ class Screenshot {
 	public static function stopDetection():Void {
 		detecting = false;
 		invoke("stopDetection", "()V", []);
+	}
+
+	public static function captureGame(?options:GameScreenshotOptions, ?callback:(result:Null<ScreenshotResult>, ?error:String) -> Void):Void {
+		if (options == null)
+			options = {};
+
+		if (gameBusy) {
+			finishGame(null, "A screenshot is already being saved", callback);
+			return;
+		}
+
+		var window = lime.app.Application.current != null ? lime.app.Application.current.window : null;
+		if (window == null) {
+			finishGame(null, "There is no window to capture", callback);
+			return;
+		}
+
+		var image:Null<Image> = null;
+		try {
+			image = window.readPixels();
+		} catch (e:Dynamic) {
+			image = null;
+		}
+
+		if (image == null) {
+			finishGame(null, "The screen could not be read", callback);
+			return;
+		}
+
+		saveImage(image, options, callback);
+	}
+
+	public static function saveImage(image:Image, ?options:GameScreenshotOptions, ?callback:(result:Null<ScreenshotResult>, ?error:String) -> Void):Void {
+		if (options == null)
+			options = {};
+
+		if (gameBusy) {
+			finishGame(null, "A screenshot is already being saved", callback);
+			return;
+		}
+
+		var format:ScreenshotFormat = options.format != null ? options.format : defaultFormat;
+		if (format == WEBP)
+			format = PNG;
+
+		var gallery:Bool = options.gallery != false && options.share != true;
+		var target:Null<String> = options.path;
+		var temporary:Bool = target == null;
+		if (temporary) {
+			cleanShareFolder();
+			target = sharePath(format);
+		}
+
+		if (target == null) {
+			finishGame(null, "No folder to save the screenshot", callback);
+			return;
+		}
+
+		var maxSize:Int = options.maxSize != null ? options.maxSize : 0;
+		if (maxSize > 0) {
+			var largest:Int = Std.int(Math.max(image.width, image.height));
+			if (largest > maxSize) {
+				var ratio:Float = maxSize / largest;
+				image.resize(Std.int(Math.max(1, image.width * ratio)), Std.int(Math.max(1, image.height * ratio)));
+			}
+		}
+
+		if (options.sound == true)
+			playShutterSound();
+
+		gameBusy = true;
+		var quality:Int = options.quality != null ? options.quality : 92;
+		var path:String = target;
+		var done:{error:Null<String>, finished:Bool} = {error: null, finished: false};
+
+		var work = function() {
+			var error:Null<String> = null;
+			try {
+				var bytes = image.encode(format == JPG ? lime.graphics.ImageFileFormat.JPEG : lime.graphics.ImageFileFormat.PNG, quality);
+				if (bytes == null || bytes.length == 0)
+					error = "The image could not be encoded";
+				else {
+					#if sys
+					var folder = haxe.io.Path.directory(path);
+					if (folder.length > 0 && !sys.FileSystem.exists(folder))
+						sys.FileSystem.createDirectory(folder);
+					sys.io.File.saveBytes(path, bytes);
+					#end
+				}
+			} catch (e:Dynamic) {
+				error = Std.string(e);
+			}
+			done.error = error;
+			done.finished = true;
+		};
+
+		#if target.threaded
+		sys.thread.Thread.create(work);
+		#else
+		work();
+		#end
+
+		Poller.add(function():Bool {
+			if (!done.finished)
+				return false;
+
+			gameBusy = false;
+
+			if (done.error != null) {
+				finishGame(null, done.error, callback);
+				return true;
+			}
+
+			var result:ScreenshotResult = {
+				path: temporary ? null : path,
+				uri: null,
+				base64: null,
+				width: image.width,
+				height: image.height,
+				format: format
+			};
+
+			if (options.share == true) {
+				result.path = path;
+				Share.file(path, {title: options.shareTitle != null ? options.shareTitle : "Share", mimeType: mimeOf(format)}, function(shared) {
+					if (!shared.started)
+						onError.dispatch(shared.error != null ? shared.error : "Could not share");
+				});
+				finishGame(result, null, callback);
+				return true;
+			}
+
+			if (gallery) {
+				var name:String = options.fileName != null ? options.fileName : haxe.io.Path.withoutDirectory(path);
+				var saved = Storage.saveToPublic(path, PICTURES, options.album, name, mimeOf(format));
+				if (saved.error != null && saved.error.length > 0) {
+					finishGame(null, saved.error, callback);
+					return true;
+				}
+				result.uri = saved.uri != null ? saved.uri : saved.path;
+				#if sys
+				if (temporary) {
+					try {
+						sys.FileSystem.deleteFile(path);
+					} catch (e:Dynamic) {}
+				}
+				#end
+			}
+
+			finishGame(result, null, callback);
+			return true;
+		});
+	}
+
+	private static function finishGame(result:Null<ScreenshotResult>, error:Null<String>, callback:Null<(Null<ScreenshotResult>, ?String) -> Void>):Void {
+		if (result != null)
+			onCapture.dispatch(result);
+		else
+			onError.dispatch(error != null ? error : "Screenshot failed");
+		if (callback != null)
+			callback(result, error);
 	}
 
 	public static function playShutterSound():Void
@@ -233,13 +428,39 @@ class Screenshot {
 
 	private static function run(path:Null<String>, options:ScreenshotOptions, callback:(Null<ScreenshotResult>, ?String) -> Void):Void {
 		#if android
-		invoke("capture", "(Ljava/lang/String;Ljava/lang/String;Lorg/haxe/lime/HaxeObject;)V", [
-			path == null ? "" : path,
-			Json.stringify(options),
-			new CaptureHandler(callback)
-		]);
+		var id:Int = ++nextId;
+		pending.set(id, callback);
+		invoke("capture", "(ILjava/lang/String;Ljava/lang/String;)V", [id, path == null ? "" : path, Json.stringify(options)]);
+		startPolling();
 		#else
 		__result(false, '{"error":"Screenshots are only available on Android"}', callback);
+		#end
+	}
+
+	private static function startPolling():Void {
+		#if android
+		if (polling)
+			return;
+		polling = true;
+		Poller.add(function():Bool {
+			while (true) {
+				var raw:Null<String> = invoke("pollResult", "()Ljava/lang/String;", [], "");
+				if (raw == null || raw == "")
+					break;
+				try {
+					var entry:Dynamic = Json.parse(raw);
+					var id:Int = entry.id;
+					var callback = pending.get(id);
+					pending.remove(id);
+					__result(entry.success == true, entry.data, callback);
+				} catch (e:Dynamic) {}
+			}
+			if (Lambda.count(pending) == 0) {
+				polling = false;
+				return true;
+			}
+			return false;
+		});
 		#end
 	}
 
@@ -295,31 +516,3 @@ class Screenshot {
 		#end
 	}
 }
-
-#if android
-@:noCompletion
-private class CaptureHandler #if (lime >= "8.0.0") implements lime.system.JNI.JNISafety #end {
-	private var callback:(Null<ScreenshotResult>, ?String) -> Void;
-
-	public function new(callback:(Null<ScreenshotResult>, ?String) -> Void) {
-		this.callback = callback;
-	}
-
-	@:keep
-	#if (lime >= "8.0.0") @:runOnMainThread #end
-	public function onResult(success:Bool, data:String):Void {
-		Screenshot.__result(success, data, callback);
-	}
-}
-
-@:noCompletion
-private class DetectionHandler #if (lime >= "8.0.0") implements lime.system.JNI.JNISafety #end {
-	public function new() {}
-
-	@:keep
-	#if (lime >= "8.0.0") @:runOnMainThread #end
-	public function onScreenCaptured():Void {
-		Screenshot.onUserScreenshot.dispatch();
-	}
-}
-#end

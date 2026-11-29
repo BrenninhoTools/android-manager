@@ -400,6 +400,19 @@ Packages.installApk(Context.getExternalFilesDir() + "/update.apk", installed -> 
 
 Installing and uninstalling need `<set name="ANDROID_MANAGER_INSTALL_PACKAGES" />`.
 
+## Game screenshots
+
+```haxe
+Screenshot.captureGame({album: "MyGame", sound: true, maxSize: 1920}, (result, ?error) -> {
+	if (result != null)
+		Interface.showToast("Saved to the gallery");
+});
+
+Screenshot.captureGame({share: true, shareTitle: "Share screenshot"});
+```
+
+`captureGame()` reads the window from the GPU, so shaders and camera filters show up in the picture. The PNG is encoded on a background thread and the callback runs on the game thread.
+
 ## Accessibility, locale, secure storage, shortcuts and downloads
 
 ```haxe

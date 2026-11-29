@@ -26,26 +26,38 @@ import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.haxe.extension.Extension;
-import org.haxe.lime.HaxeObject;
 import org.json.JSONObject;
 
 public class Screenshot {
 
     private static MediaActionSound shutter = null;
-    private static HaxeObject detectionListener = null;
     private static Object detectionCallback = null;
-    private static boolean busy = false;
+    private static volatile boolean busy = false;
+    private static final ConcurrentLinkedQueue<String> results = new ConcurrentLinkedQueue<>();
+    private static final AtomicInteger detections = new AtomicInteger(0);
 
-    private static void respond(HaxeObject callback, boolean success, String data) {
-        if (callback == null)
-            return;
-
+    private static void respond(int id, boolean success, String data) {
         try {
-            callback.call("onResult", new Object[]{ success, data });
+            JSONObject json = new JSONObject();
+            json.put("id", id);
+            json.put("success", success);
+            json.put("data", data == null ? "" : data);
+            results.add(json.toString());
         } catch (Exception e) {
             Log.e(Utils.LOG_TAG, e.toString());
         }
+    }
+
+    public static String pollResult() {
+        String next = results.poll();
+        return next == null ? "" : next;
+    }
+
+    public static int pollDetections() {
+        return detections.getAndSet(0);
     }
 
     private static String errorJson(String message) {
@@ -79,9 +91,9 @@ public class Screenshot {
         }
     }
 
-    public static void capture(final String path, final String optionsJson, final HaxeObject callback) {
+    public static void capture(final int callback, final String path, final String optionsJson) {
         final View view = Extension.mainView;
-        if (!isSupported() || view.getWidth() <= 0 || view.getHeight() <= 0) {
+        if (!isSupported() || view == null || !(view instanceof SurfaceView) || view.getWidth() <= 0 || view.getHeight() <= 0) {
             respond(callback, false, errorJson("Screenshot is not supported on this device"));
             return;
         }
@@ -310,8 +322,7 @@ public class Screenshot {
         return Build.VERSION.SDK_INT >= 34 && PermissionManager.hasPermission("android.permission.DETECT_SCREEN_CAPTURE");
     }
 
-    public static boolean startDetection(final HaxeObject listener) {
-        detectionListener = listener;
+    public static boolean startDetection() {
         final Activity act = Utils.activity();
         if (act == null || detectionCallback != null || !isDetectionSupported())
             return detectionCallback != null;
@@ -324,14 +335,7 @@ public class Screenshot {
                     public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
                         String name = method.getName();
                         if (name.equals("onScreenCaptured")) {
-                            HaxeObject target = detectionListener;
-                            if (target != null) {
-                                try {
-                                    target.call("onScreenCaptured", new Object[0]);
-                                } catch (Exception e) {
-                                    Log.e(Utils.LOG_TAG, e.toString());
-                                }
-                            }
+                            detections.incrementAndGet();
                             return null;
                         }
 
@@ -367,6 +371,6 @@ public class Screenshot {
         }
 
         detectionCallback = null;
-        detectionListener = null;
+        detections.set(0);
     }
 }
