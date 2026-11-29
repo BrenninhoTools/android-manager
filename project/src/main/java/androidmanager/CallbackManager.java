@@ -166,6 +166,7 @@ public class CallbackManager extends Extension {
 
     @Override
     public void onNewIntent(Intent intent) {
+        Shortcuts.handleIntent(intent);
         AndroidManager.notifyNewIntent(intent);
         dispatch("onNewIntent", Utils.intentToJson(intent).toString());
     }
