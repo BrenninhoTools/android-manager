@@ -256,19 +256,73 @@ class Screenshot {
 			return;
 		}
 
-		var image:Null<Image> = null;
-		try {
-			image = window.readPixels();
-		} catch (e:Dynamic) {
-			image = null;
-		}
+		readGamePixels(function(image:Null<Image>) {
+			if (image == null) {
+				finishGame(null, "The screen could not be read", callback);
+				return;
+			}
+			saveImage(image, options, callback);
+		});
+	}
 
-		if (image == null) {
-			finishGame(null, "The screen could not be read", callback);
+	public static function readGamePixels(callback:(image:Null<Image>) -> Void, opaque:Bool = true):Void {
+		var window = lime.app.Application.current != null ? lime.app.Application.current.window : null;
+		if (window == null) {
+			callback(null);
 			return;
 		}
 
-		saveImage(image, options, callback);
+		var done:Bool = false;
+		var listener:lime.graphics.RenderContext->Void = null;
+		listener = function(_) {
+			if (done)
+				return;
+			done = true;
+			window.onRender.remove(listener);
+			callback(readWindow(window, opaque));
+		};
+		window.onRender.add(listener, false, -10000);
+
+		var waited:Int = 0;
+		Poller.add(function():Bool {
+			if (done)
+				return true;
+			if (++waited < 6)
+				return false;
+			done = true;
+			window.onRender.remove(listener);
+			callback(readWindow(window, opaque));
+			return true;
+		});
+	}
+
+	private static function readWindow(window:lime.ui.Window, opaque:Bool):Null<Image> {
+		try {
+			#if (lime_opengl || lime_opengles)
+			lime.graphics.opengl.GL.bindFramebuffer(lime.graphics.opengl.GL.FRAMEBUFFER, null);
+			lime.graphics.opengl.GL.pixelStorei(lime.graphics.opengl.GL.PACK_ALIGNMENT, 4);
+			#end
+			var image:Null<Image> = window.readPixels();
+			if (image != null && opaque)
+				makeOpaque(image);
+			return image;
+		} catch (e:Dynamic) {
+			return null;
+		}
+	}
+
+	public static function makeOpaque(image:Image):Void {
+		var data = image.buffer.data;
+		if (data == null)
+			return;
+		var index:Int = 3;
+		var length:Int = data.length;
+		while (index < length) {
+			data[index] = 255;
+			index += 4;
+		}
+		image.buffer.transparent = false;
+		image.dirty = true;
 	}
 
 	public static function saveImage(image:Image, ?options:GameScreenshotOptions, ?callback:(result:Null<ScreenshotResult>, ?error:String) -> Void):Void {

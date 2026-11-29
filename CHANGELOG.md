@@ -1,6 +1,13 @@
 Changelog
 =========
 
+1.10.1 (??/??/2026)
+-------------------
+
+- `Screenshot.captureGame()` reads the screen right after the game draws it, with the default framebuffer bound, which fixes black screenshots on devices such as Android 11 phones
+- Screenshots are made opaque, so phones that leave the alpha channel empty no longer save transparent (black) pictures
+- Added `Screenshot.readGamePixels()` and `Screenshot.makeOpaque()`
+
 1.10.0 (??/??/2026)
 -------------------
 
