@@ -1,6 +1,16 @@
 Changelog
 =========
 
+1.9.0 (??/??/2026)
+------------------
+
+- Added `os.Accessibility` with screen reader, font scale, bold text, reduce motion, animation scales, high contrast text, color inversion and correction, recommended timeouts and announcements
+- Added `os.LocaleInfo` with language, country, preferred languages, 24 hour clock, right to left, currency, time zone offset and per app language on Android 13+
+- Added `security.SecureStorage`, key/value storage encrypted with AES-GCM and a key kept in the Android Keystore
+- Added `app.Shortcuts` for launcher shortcuts, pinned shortcuts and launch events
+- Added `net.Downloader` for background downloads with progress, headers, redirects, resume and cancel
+- The manifest now asks for `INTERNET`
+
 1.8.0 (??/??/2026)
 ------------------
 

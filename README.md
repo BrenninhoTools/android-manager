@@ -51,6 +51,11 @@ Great, now you can use the library!
 | `androidmanager.media.SpeechRecognizer` | Speech to text with partial results, confidence, on device recognition, volume level and errors |
 | `androidmanager.app.Scheduler` | Local notifications scheduled for a date, a delay or every day, kept after reboots, with exact alarms and payloads |
 | `androidmanager.app.Packages` | Installed apps, package info, icons, signatures, default apps, install APKs and uninstall packages |
+| `androidmanager.os.Accessibility` | Screen reader, font scale, bold text, reduce motion, animation scales, high contrast text, color inversion and correction, recommended timeouts, announcements |
+| `androidmanager.os.LocaleInfo` | Language, country, preferred languages, 24 hour clock, right to left, currency, time zone offset and per app language on Android 13+ |
+| `androidmanager.security.SecureStorage` | Key/value storage encrypted with AES-GCM using a key kept in the Android Keystore |
+| `androidmanager.app.Shortcuts` | Launcher shortcuts that open the game with an id, pinned shortcuts and launch events |
+| `androidmanager.net.Downloader` | Background downloads with progress, custom headers, redirects, resume and cancel |
 | `androidmanager.security.Biometrics` | Fingerprint and face authentication with device credential fallback, biometric status, lock screen and screen state |
 | `androidmanager.content.FileManager` | File/folder pickers (SAF), copy between URIs and paths, list and import folders |
 | `androidmanager.content.Interface` | Toasts, alerts, confirm, input, list, single/multi choice and progress dialogs |
@@ -394,6 +399,35 @@ Packages.installApk(Context.getExternalFilesDir() + "/update.apk", installed -> 
 ```
 
 Installing and uninstalling need `<set name="ANDROID_MANAGER_INSTALL_PACKAGES" />`.
+
+## Accessibility, locale, secure storage, shortcuts and downloads
+
+```haxe
+if (Accessibility.reduceMotion)
+	camera.shakeEnabled = false;
+
+var scale = Accessibility.fontScale;
+Accessibility.announce("Song cleared");
+
+var tag = LocaleInfo.languageTag;
+LocaleInfo.appLanguages = "pt-BR";
+
+SecureStorage.set("token", token);
+var saved = SecureStorage.get("token");
+
+Shortcuts.add("freeplay", "Freeplay");
+Shortcuts.onLaunch.add(id -> if (id == "freeplay") openFreeplay());
+Shortcuts.listen();
+
+Downloader.download("https://example.com/mod.zip", "mods/mod.zip", {
+	resume: true,
+	onProgress: (loaded, total) -> bar.value = total > 0 ? loaded / total : 0,
+	onComplete: path -> Storage.unzip(path, "mods"),
+	onError: error -> Interface.toast(error)
+});
+```
+
+Relative download paths are saved inside the app files folder.
 
 ## Example
 
