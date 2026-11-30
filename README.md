@@ -1,10 +1,10 @@
 ## Android Manager
 
-![RepoSize](https://img.shields.io/github/repo-size/BrenninhoTools/android-manager
+![RepoSize](https://img.shields.io/github/repo-size/MultiSliceCrew/android-manager
 ) ![Discord](https://img.shields.io/discord/1518622560214978620?logo=discord&color=blue)
  ![Licença MIT](https://img.shields.io/badge/license-MIT-green)
 
-![Android-Manager](https://raw.githubusercontent.com/BrenninhoTools/android-manager/refs/heads/main/docs/logo.png)
+![Android-Manager](https://raw.githubusercontent.com/MultiSliceCrew/android-manager/refs/heads/main/docs/logo.png)
 
 A [Haxe](https://haxe.org/)/[Lime](https://lime.openfl.org/) extension for android devices
 
@@ -17,7 +17,7 @@ A [Haxe](https://haxe.org/)/[Lime](https://lime.openfl.org/) extension for andro
 
    Or you can download it from Github and use the current changes (which may be EXPERIMENTAL)
    ```bash
-   haxelib git android-manager https://github.com/BrenninhoTools/android-manager
+   haxelib git android-manager https://github.com/MultiSliceCrew/android-manager
    ```
 
 2. Then, you'll need to add this code to your project's project.xml file
@@ -44,6 +44,8 @@ Great, now you can use the library!
 | `androidmanager.os.Vibrator` | Vibration patterns, amplitudes, predefined effects, haptic feedback |
 | `androidmanager.hardware.Sensors` | Accelerometer, gyroscope, magnetometer, light, proximity, pressure, gravity, rotation vector and step sensors, device orientation, shake detection, sensor list |
 | `androidmanager.hardware.Flashlight` | Torch on and off with strength levels on Android 13+ |
+| `androidmanager.hardware.HardwareKeys` | Capture or watch physical keys (volume, camera, media, gamepad buttons...), key events and volume steps for a custom volume bar |
+| `androidmanager.hardware.Gamepad` | Connected controllers, connect and disconnect events, battery, rumble with dual motors, RGB and player lights |
 | `androidmanager.media.TextToSpeech` | Speak text with language, pitch and rate, finished events |
 | `androidmanager.os.SystemMonitor` | Live CPU usage, per core frequencies, clusters and governors, CPU, GPU and skin temperatures, thermal zones, app and system memory, process, kernel and GPU info |
 | `androidmanager.os.Shell` | Run shell commands sync or async with timeouts and stdin, root detection and root commands, system properties and environment |
@@ -441,6 +443,29 @@ Downloader.download("https://example.com/mod.zip", "mods/mod.zip", {
 ```
 
 Relative download paths are saved inside the app files folder.
+
+## Hardware keys and gamepads
+
+```haxe
+HardwareKeys.volumeKeysCaptured = true;
+HardwareKeys.onVolumeStep.add(steps -> FlxG.sound.changeVolume(0.1 * steps));
+HardwareKeys.onMute.add(() -> FlxG.sound.toggleMuted());
+
+HardwareKeys.capture(CAMERA);
+HardwareKeys.onKeyDown.add(event -> if (event.code == CAMERA) takeScreenshot());
+
+Gamepad.startListening();
+Gamepad.onConnect.add(pad -> {
+	Gamepad.setPlayerLight(pad.id, 1);
+	Gamepad.vibrateDual(pad.id, 150, 1, 0.4);
+});
+Gamepad.onDisconnect.add(pad -> pauseGame());
+
+for (pad in Gamepad.list())
+	trace(pad.name + " " + pad.battery.level + "%");
+```
+
+Captured keys never reach the system, so capturing the volume keys hides the Android volume panel. Watched keys are reported and still work normally. Battery needs Android 12+, lights need Android 13+.
 
 ## Example
 

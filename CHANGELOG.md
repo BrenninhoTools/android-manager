@@ -1,6 +1,14 @@
 Changelog
 =========
 
+1.11.0 (??/??/2026)
+-------------------
+
+- Added `hardware.HardwareKeys` to capture or watch physical keys with key down and up events, long presses and repeats
+- `HardwareKeys.volumeKeysCaptured` takes the volume keys away from the system so games can show their own volume bar, with `onVolumeStep`, `onMute` and `consumeVolumeSteps()`
+- Added `hardware.Gamepad` with the list of connected controllers, connect, disconnect and change events, battery level and status on Android 12+, rumble with dual motors, and RGB and player lights on Android 13+
+- The repository moved to MultiSliceCrew
+
 1.10.1 (??/??/2026)
 -------------------
 

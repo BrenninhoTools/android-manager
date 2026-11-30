@@ -1,8 +1,8 @@
 {
 	"name": "android-manager",
-	"url": "https://github.com/BrenninhoTools/android-manager",
+	"url": "https://github.com/MultiSliceCrew/android-manager",
 	"license": "MIT",
-	"releasenote": "Fixes black game screenshots on some Android 11 devices. See CHANGELOG",
+	"releasenote": "Adds HardwareKeys and Gamepad. See CHANGELOG",
 	"tags": [
 		"android",
 		"files",
@@ -11,7 +11,7 @@
 		"manager"
 	],
 	"description": "A Haxe/Lime extension for android devices",
-	"version": "1.10.1",
+	"version": "1.11.0",
 	"contributors": [
 		"LumiCoder",
 		"StarNovaBR"
