@@ -69,6 +69,9 @@ Great, now you can use the library!
 | `androidmanager.content.Share` | Share files, multiple files and text, target specific apps and know which app was chosen |
 | `androidmanager.view.Screenshot` | Screenshots to file, gallery, base64 or `Image`, crop, scale, share and screenshot detection |
 | `androidmanager.provider.Settings` | Read system/secure/global settings and open settings screens |
+| `androidmanager.os.CrashReporter` | Crash reports for Java exceptions and Haxe critical errors with breadcrumbs, custom keys and state, why the app last closed (crash, native crash, ANR, low memory...) with ANR traces on Android 11+, logcat and Android logging |
+| `androidmanager.media.MediaSession` | Lock screen, notification, Bluetooth and headset media controls with title, artist, album, artwork, position and play, pause, next, previous, seek and skip events |
+| `androidmanager.app.PlayStore` | In-app reviews and in-app updates (flexible and immediate) from Google Play, with download progress |
 | `androidmanager.os.Build`, `androidmanager.os.Environment`, `androidmanager.content.Context`, `androidmanager.battery.Battery` | Build info, directories (with `getFilesDir`, `getObbDir`, `getCacheDir` and `getExternalFilesDir` like extension-androidtools), logcat and battery |
 
 ## Java API
@@ -466,6 +469,31 @@ for (pad in Gamepad.list())
 ```
 
 Captured keys never reach the system, so capturing the volume keys hides the Android volume panel. Watched keys are reported and still work normally. Battery needs Android 12+, lights need Android 13+.
+
+## Crash reports, media controls and Play Store
+
+```haxe
+CrashReporter.install();
+CrashReporter.setKey("song", "bopeebo");
+CrashReporter.setState("PlayState");
+CrashReporter.breadcrumb("Opened freeplay");
+
+if (CrashReporter.hasReports)
+	showCrashScreen(CrashReporter.formatReport(CrashReporter.last()));
+if (CrashReporter.killedForMemoryLastTime())
+	lowerQuality();
+
+MediaSession.start("Music");
+MediaSession.setInfo("Bopeebo", "Kawai Sprite", "Week 1", FlxG.sound.music.length, "/path/cover.png");
+MediaSession.setPlaying(true, FlxG.sound.music.time);
+MediaSession.onPause.add(() -> FlxG.sound.music.pause());
+MediaSession.onSeek.add(ms -> FlxG.sound.music.time = ms);
+
+PlayStore.requestReview();
+PlayStore.updateIfAvailable();
+```
+
+`CrashReporter` keeps the last 20 reports in the app files folder. Exit reasons and traces need Android 11+. `MediaSession` shows a media notification, so on Android 13+ ask for the notification permission first. `PlayStore` needs `<set name="ANDROID_MANAGER_PLAY_STORE" />` and an app installed from Google Play; the library versions can be changed with `SET_PLAY_REVIEW_VERSION` and `SET_PLAY_UPDATE_VERSION`.
 
 ## Example
 

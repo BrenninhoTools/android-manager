@@ -1,6 +1,16 @@
 Changelog
 =========
 
+1.12.0 (??/??/2026)
+-------------------
+
+- Added `os.CrashReporter`: Java crash reports and Haxe critical errors saved as JSON with stack, device, app version, memory, breadcrumbs, custom keys and the current state
+- `CrashReporter.exitReasons()` tells why the app last closed (crash, native crash, ANR, low memory, user stopped...) on Android 11+, with ANR and native crash traces and the state set by `setState()`
+- `CrashReporter.logcat()` reads the app's logcat and `log()` writes to it
+- Added `media.MediaSession` for lock screen, notification, Bluetooth and headset media controls, with metadata, artwork, position, chosen actions and play, pause, next, previous, seek, fast forward, rewind and dismiss events
+- Added `app.PlayStore` with Google Play in-app reviews and in-app updates (flexible and immediate, progress, `updateIfAvailable()` by priority and staleness), enabled with `ANDROID_MANAGER_PLAY_STORE`
+- The manifest now asks for `POST_NOTIFICATIONS`
+
 1.11.0 (??/??/2026)
 -------------------
 

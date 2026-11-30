@@ -18,6 +18,10 @@
 			<config:android permission="android.permission.INTERNET" />
 		</section>
 
+		<section if="ANDROID_MANAGER_PLAY_STORE">
+			<dependency name="android-manager-playstore" path="dependencies/playstore" />
+		</section>
+
 		<section unless="ANDROID_MANAGER_NO_PERMISSIONS">
 			<config:android permission="android.permission.INTERNET" />
 			<config:android permission="android.permission.ACCESS_NETWORK_STATE" />
@@ -27,6 +31,7 @@
 			<config:android permission="android.permission.USE_BIOMETRIC" />
 			<config:android permission="android.permission.USE_FINGERPRINT" />
 			<config:android permission="android.permission.RECEIVE_BOOT_COMPLETED" />
+			<config:android permission="android.permission.POST_NOTIFICATIONS" />
 		</section>
 
 		<section if="ANDROID_MANAGER_LOCATION">
