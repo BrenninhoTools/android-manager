@@ -2,7 +2,7 @@
 	"name": "android-manager",
 	"url": "https://github.com/MultiSliceCrew/android-manager",
 	"license": "MIT",
-	"releasenote": "Adds CrashReporter, MediaSession and PlayStore. See CHANGELOG",
+	"releasenote": "Adds Task, StorageUsage and ScreenRecording. See CHANGELOG",
 	"tags": [
 		"android",
 		"files",
@@ -11,7 +11,7 @@
 		"manager"
 	],
 	"description": "A Haxe/Lime extension for android devices",
-	"version": "1.12.0",
+	"version": "1.13.0",
 	"contributors": [
 		"LumiCoder",
 		"StarNovaBR"

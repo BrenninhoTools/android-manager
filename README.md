@@ -71,6 +71,9 @@ Great, now you can use the library!
 | `androidmanager.provider.Settings` | Read system/secure/global settings and open settings screens |
 | `androidmanager.os.CrashReporter` | Crash reports for Java exceptions and Haxe critical errors with breadcrumbs, custom keys and state, why the app last closed (crash, native crash, ANR, low memory...) with ANR traces on Android 11+, logcat and Android logging |
 | `androidmanager.media.MediaSession` | Lock screen, notification, Bluetooth and headset media controls with title, artist, album, artwork, position and play, pause, next, previous, seek and skip events |
+| `androidmanager.app.Task` | Name and color shown in the recent apps screen, closing the game and removing it from recents, recreating the activity |
+| `androidmanager.os.StorageUsage` | How much space the app, its data and its cache use, free space, folder sizes and clearing the cache |
+| `androidmanager.view.ScreenRecording` | Know when the screen starts or stops being recorded on Android 15+ |
 | `androidmanager.app.PlayStore` | In-app reviews and in-app updates (flexible and immediate) from Google Play, with download progress |
 | `androidmanager.os.Build`, `androidmanager.os.Environment`, `androidmanager.content.Context`, `androidmanager.battery.Battery` | Build info, directories (with `getFilesDir`, `getObbDir`, `getCacheDir` and `getExternalFilesDir` like extension-androidtools), logcat and battery |
 
@@ -494,6 +497,21 @@ PlayStore.updateIfAvailable();
 ```
 
 `CrashReporter` keeps the last 20 reports in the app files folder. Exit reasons and traces need Android 11+. `MediaSession` shows a media notification, so on Android 13+ ask for the notification permission first. `PlayStore` needs `<set name="ANDROID_MANAGER_PLAY_STORE" />` and an app installed from Google Play; the library versions can be changed with `SET_PLAY_REVIEW_VERSION` and `SET_PLAY_UPDATE_VERSION`.
+
+## Recents, storage and screen recording
+
+```haxe
+Task.setRecents("MultiSlice", 0xFF7B2CBF);
+
+var usage = StorageUsage.stats();
+Interface.showToast("Cache: " + StorageUsage.format(usage.cacheBytes));
+var freed:Float = StorageUsage.clearCache();
+
+ScreenRecording.onChange.add(recording -> hideSecrets(recording));
+ScreenRecording.start();
+```
+
+`Task.close()` finishes the game and removes it from the recent apps screen without killing the process first; use `Application.exit()` to end the process. `StorageUsage` reads the exact numbers from the system on Android 8+ and walks the app folders on older versions. `ScreenRecording` needs Android 15+ and the `DETECT_SCREEN_RECORDING` permission, which the extension adds.
 
 ## Example
 

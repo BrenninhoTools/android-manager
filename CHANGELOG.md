@@ -1,6 +1,14 @@
 Changelog
 =========
 
+1.13.0 (??/??/2026)
+-------------------
+
+- Added `app.Task` with the name and color shown in the recent apps screen, `close()` to finish and leave recents, `recreate()` and `isRoot`
+- Added `os.StorageUsage` with app, data and cache sizes, free and total space, folder sizes, `clearCache()` and `format()`
+- Added `view.ScreenRecording` with `onChange` when the screen starts or stops being recorded on Android 15+
+- The manifest now asks for `DETECT_SCREEN_RECORDING`
+
 1.12.0 (??/??/2026)
 -------------------
 
