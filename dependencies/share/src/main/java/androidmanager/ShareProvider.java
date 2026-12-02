@@ -18,6 +18,30 @@ import java.util.Map;
 
 public class ShareProvider extends ContentProvider {
 
+    private static final java.util.Set<String> writable = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    private static String canonical(String path) {
+        try {
+            return new File(path).getCanonicalPath();
+        } catch (Exception e) {
+            return new File(path).getAbsolutePath();
+        }
+    }
+
+    public static void allowWrite(String path) {
+        if (path != null)
+            writable.add(canonical(path));
+    }
+
+    public static void denyWrite(String path) {
+        if (path != null)
+            writable.remove(canonical(path));
+    }
+
+    private static boolean isWritable(File file) {
+        return file != null && writable.contains(canonical(file.getPath()));
+    }
+
     public static String authority(Context context) {
         return context.getPackageName() + ".androidmanager.share";
     }
@@ -198,8 +222,11 @@ public class ShareProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         File file = fileForUri(uri);
-        if (!"r".equals(mode))
-            throw new SecurityException("Shared files are read only");
+        if (!"r".equals(mode)) {
+            if (!isWritable(file))
+                throw new SecurityException("Shared files are read only");
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode));
+        }
 
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
