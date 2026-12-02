@@ -1,6 +1,13 @@
 Changelog
 =========
 
+1.14.0 (??/??/2026)
+-------------------
+
+- Added `media.AudioRecorder` to record the microphone to AAC, Opus or AMR files, with the source, sample rate, bit rate and channels, pause and resume on Android 7+, `level` and `duration`, a time limit with `onLimit` and `onError`
+- Added `media.MediaPicker` to pick images, videos or audio with the system Photo Picker (or the file picker when it is missing), `pickToFile()` to copy the pick into the app, and `capturePhoto()` and `captureVideo()` with the camera app
+- The share provider can now let the camera app write to files chosen by `MediaPicker`
+
 1.13.0 (??/??/2026)
 -------------------
 

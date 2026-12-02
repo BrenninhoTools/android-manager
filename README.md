@@ -74,6 +74,8 @@ Great, now you can use the library!
 | `androidmanager.app.Task` | Name and color shown in the recent apps screen, closing the game and removing it from recents, recreating the activity |
 | `androidmanager.os.StorageUsage` | How much space the app, its data and its cache use, free space, folder sizes and clearing the cache |
 | `androidmanager.view.ScreenRecording` | Know when the screen starts or stops being recorded on Android 15+ |
+| `androidmanager.media.AudioRecorder` | Record the microphone to AAC, Opus or AMR files with pause, level meter and a time limit |
+| `androidmanager.media.MediaPicker` | Pick photos, videos or audio with the system Photo Picker, and take photos or videos with the camera app |
 | `androidmanager.app.PlayStore` | In-app reviews and in-app updates (flexible and immediate) from Google Play, with download progress |
 | `androidmanager.os.Build`, `androidmanager.os.Environment`, `androidmanager.content.Context`, `androidmanager.battery.Battery` | Build info, directories (with `getFilesDir`, `getObbDir`, `getCacheDir` and `getExternalFilesDir` like extension-androidtools), logcat and battery |
 
@@ -512,6 +514,20 @@ ScreenRecording.start();
 ```
 
 `Task.close()` finishes the game and removes it from the recent apps screen without killing the process first; use `Application.exit()` to end the process. `StorageUsage` reads the exact numbers from the system on Android 8+ and walks the app folders on older versions. `ScreenRecording` needs Android 15+ and the `DETECT_SCREEN_RECORDING` permission, which the extension adds.
+
+## Recording and media
+
+```haxe
+AudioRecorder.start(Context.internalFilesDir + "/take.m4a", {format: AAC, maxDuration: 30000}, started -> trace(started));
+var meter:Float = AudioRecorder.level;
+var file:Null<String> = AudioRecorder.stop();
+
+MediaPicker.pickToFile(Context.internalFilesDir + "/avatar.png", path -> if (path != null) loadAvatar(path));
+MediaPicker.pick(uris -> addToGallery(uris), IMAGE, 10);
+MediaPicker.capturePhoto(Context.cacheDir + "/photo.jpg", saved -> if (saved) showPhoto());
+```
+
+`AudioRecorder` needs `<haxedef name="ANDROID_MANAGER_MICROPHONE" />` so the manifest asks for `RECORD_AUDIO`, and asks for the permission by itself before recording. `MediaPicker` uses the Photo Picker on Android 11+ when the system has it and the file picker otherwise, so it needs no storage permission. Photos and videos from the camera must be saved inside the app's own folders.
 
 ## Example
 
