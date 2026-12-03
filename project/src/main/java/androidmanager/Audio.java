@@ -431,6 +431,104 @@ public class Audio {
             am.playSoundEffect(effect, volume);
     }
 
+    private static int routePriority(int type) {
+        if (isBluetoothType(type))
+            return 4;
+        switch (type) {
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_ACCESSORY:
+                return 3;
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+            case AudioDeviceInfo.TYPE_LINE_ANALOG:
+            case AudioDeviceInfo.TYPE_LINE_DIGITAL:
+            case AudioDeviceInfo.TYPE_AUX_LINE:
+                return 2;
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC:
+                return 1;
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:
+                return 0;
+            default:
+                return -1;
+        }
+    }
+
+    private static AudioDeviceInfo activeOutput(AudioManager am) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+                java.util.List<AudioDeviceInfo> routed = am.getAudioDevicesForAttributes(attributes);
+                if (routed != null && !routed.isEmpty())
+                    return routed.get(0);
+            } catch (Throwable e) {
+                Log.w(Utils.LOG_TAG, "getAudioDevicesForAttributes failed: " + e);
+            }
+        }
+
+        AudioDeviceInfo best = null;
+        int bestPriority = -2;
+        for (AudioDeviceInfo device : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (device.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO && !am.isBluetoothScoOn())
+                continue;
+            int priority = routePriority(device.getType());
+            if (priority > bestPriority) {
+                best = device;
+                bestPriority = priority;
+            }
+        }
+        return best;
+    }
+
+    public static String getLatencyInfo() {
+        AudioManager am = manager();
+        if (am == null)
+            return "null";
+
+        try {
+            int sampleRate = getOutputSampleRate();
+            int framesPerBuffer = getOutputFramesPerBuffer();
+            int outputLatency = getOutputLatency(AudioManager.STREAM_MUSIC);
+            double bufferMs = sampleRate > 0 && framesPerBuffer > 0 ? framesPerBuffer * 1000.0 / sampleRate : 0;
+
+            AudioDeviceInfo device = activeOutput(am);
+            int type = device != null ? device.getType() : AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+            boolean bluetooth = isBluetoothType(type);
+            boolean usb = routePriority(type) == 3;
+
+            double estimated;
+            if (outputLatency > 0)
+                estimated = outputLatency;
+            else
+                estimated = bufferMs * 2 + (bluetooth ? 150 : (usb ? 10 : 0));
+
+            JSONObject json = new JSONObject();
+            json.put("route", getDeviceTypeName(type));
+            json.put("routeType", type);
+            json.put("routeName", device != null ? String.valueOf(device.getProductName()) : "");
+            json.put("bluetooth", bluetooth);
+            json.put("usb", usb);
+            json.put("wired", routePriority(type) == 2);
+            json.put("speaker", type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
+            json.put("sampleRate", sampleRate);
+            json.put("framesPerBuffer", framesPerBuffer);
+            json.put("bufferMs", bufferMs);
+            json.put("outputLatency", outputLatency);
+            json.put("estimatedMs", estimated);
+            json.put("reported", outputLatency > 0);
+            json.put("lowLatency", hasLowLatency());
+            json.put("proAudio", hasProAudio());
+            return json.toString();
+        } catch (Exception e) {
+            Log.e(Utils.LOG_TAG, e.toString());
+            return "null";
+        }
+    }
+
     public static String getInfo() {
         JSONObject json = new JSONObject();
         try {

@@ -1,6 +1,11 @@
 Changelog
 =========
 
+1.15.0 (??/??/2026)
+-------------------
+
+- Added `media.AudioLatency` with the active output route (Bluetooth, USB, wired, speaker or HDMI), its name, the buffer size and sample rate, the reported output latency and an estimate when the device reports none, `describe()`, and `onRouteChange` with `startWatching()`
+
 1.14.0 (??/??/2026)
 -------------------
 
