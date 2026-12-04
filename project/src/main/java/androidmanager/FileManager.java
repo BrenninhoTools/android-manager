@@ -352,6 +352,135 @@ public class FileManager {
         }, "AndroidManager-CopyTree").start();
     }
 
+    public static void extractZipFromUriAsync(final String uri, final String path, final boolean overwrite, final String stripPrefix, final HaxeObject listener) {
+        new Thread(() -> {
+            int count = -1;
+            String error = "";
+            ContentResolver cr = resolver();
+            try {
+                if (cr == null || uri == null || path == null)
+                    throw new Exception("Missing context, uri or path");
+                File root = new File(path).getCanonicalFile();
+                if (!root.exists() && !root.mkdirs())
+                    throw new Exception("Cannot create " + root.getAbsolutePath());
+                long total = 0;
+                try (Cursor cursor = cr.query(Uri.parse(uri), new String[]{ OpenableColumns.SIZE }, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0))
+                        total = cursor.getLong(0);
+                } catch (Exception ignored) {
+                }
+                String prefix = stripPrefix == null ? "" : stripPrefix;
+                count = 0;
+                byte[] buffer = new byte[64 * 1024];
+                long lastReport = 0;
+                try (InputStream raw = cr.openInputStream(Uri.parse(uri))) {
+                    if (raw == null)
+                        throw new Exception("Cannot open " + uri);
+                    CountingStream counted = new CountingStream(raw);
+                    try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(new java.io.BufferedInputStream(counted))) {
+                        java.util.zip.ZipEntry entry;
+                        while ((entry = zip.getNextEntry()) != null) {
+                            String name = entry.getName().replace('\\', '/');
+                            if (!prefix.isEmpty()) {
+                                if (!name.startsWith(prefix))
+                                    continue;
+                                name = name.substring(prefix.length());
+                            }
+                            if (name.isEmpty() || name.startsWith("__MACOSX/"))
+                                continue;
+                            File target = new File(root, name).getCanonicalFile();
+                            if (!target.getPath().equals(root.getPath()) && !target.getPath().startsWith(root.getPath() + File.separator))
+                                throw new Exception("Blocked unsafe entry: " + entry.getName());
+                            if (entry.isDirectory()) {
+                                target.mkdirs();
+                                continue;
+                            }
+                            if (target.exists() && !overwrite)
+                                continue;
+                            File parent = target.getParentFile();
+                            if (parent != null)
+                                parent.mkdirs();
+                            try (OutputStream out = new FileOutputStream(target)) {
+                                int read;
+                                while ((read = zip.read(buffer)) > 0)
+                                    out.write(buffer, 0, read);
+                            }
+                            count++;
+                            long now = System.currentTimeMillis();
+                            if (listener != null && now - lastReport >= 50) {
+                                lastReport = now;
+                                try {
+                                    listener.call("onProgress", new Object[]{ (double) counted.count, (double) total, name });
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                error = e.toString();
+                Log.e(Utils.LOG_TAG, error);
+            }
+
+            if (listener != null) {
+                try {
+                    listener.call("onComplete", new Object[]{ count, error });
+                } catch (Exception ignored) {
+                }
+            }
+        }, "AndroidManager-ExtractZip").start();
+    }
+
+    public static String listZipFromUri(String uri, int limit) {
+        JSONArray result = new JSONArray();
+        ContentResolver cr = resolver();
+        if (cr == null || uri == null)
+            return result.toString();
+        try (InputStream raw = cr.openInputStream(Uri.parse(uri))) {
+            if (raw == null)
+                return result.toString();
+            try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(new java.io.BufferedInputStream(raw))) {
+                java.util.zip.ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null && (limit <= 0 || result.length() < limit))
+                    result.put(entry.getName());
+            }
+        } catch (Exception e) {
+            Log.e(Utils.LOG_TAG, e.toString());
+        }
+        return result.toString();
+    }
+
+    private static class CountingStream extends java.io.FilterInputStream {
+        long count = 0;
+
+        CountingStream(InputStream in) {
+            super(in);
+        }
+
+        @Override
+        public int read() throws java.io.IOException {
+            int value = super.read();
+            if (value >= 0)
+                count++;
+            return value;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws java.io.IOException {
+            int read = super.read(b, off, len);
+            if (read > 0)
+                count += read;
+            return read;
+        }
+
+        @Override
+        public long skip(long n) throws java.io.IOException {
+            long skipped = super.skip(n);
+            count += skipped;
+            return skipped;
+        }
+    }
+
     public static boolean deleteDocument(String uri) {
         ContentResolver cr = resolver();
         if (cr == null || uri == null)

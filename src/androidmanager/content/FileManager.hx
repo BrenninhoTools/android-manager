@@ -135,6 +135,44 @@ class FileManager {
 		#end
 	}
 
+	public static function extractZip(uri:String, path:String, ?onComplete:(count:Int, error:String) -> Void,
+			?onProgress:(read:Float, total:Float, file:String) -> Void, overwrite:Bool = true, ?stripPrefix:String):Void {
+		#if android
+		JNICache.call(CLASS, "extractZipFromUriAsync", "(Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Lorg/haxe/lime/HaxeObject;)V",
+			[uri, path, overwrite, stripPrefix == null ? "" : stripPrefix, new ZipHandler(onComplete, onProgress)]);
+		#else
+		if (onComplete != null)
+			onComplete(-1, "Unsupported platform");
+		#end
+	}
+
+	public static function listZip(uri:String, limit:Int = 0):Array<String> {
+		var raw:String = invoke("listZipFromUri", "(Ljava/lang/String;I)Ljava/lang/String;", [uri, limit], "[]");
+		try {
+			var parsed:Array<String> = Json.parse(raw);
+			return parsed == null ? [] : parsed;
+		} catch (e:Dynamic) {
+			return [];
+		}
+	}
+
+	public static function commonRoot(entries:Array<String>):String {
+		var root:Null<String> = null;
+		for (entry in entries) {
+			if (StringTools.startsWith(entry, "__MACOSX/"))
+				continue;
+			var slash = entry.indexOf("/");
+			if (slash <= 0)
+				return "";
+			var first = entry.substr(0, slash + 1);
+			if (root == null)
+				root = first;
+			else if (root != first)
+				return "";
+		}
+		return root == null ? "" : root;
+	}
+
 	public static function deleteDocument(uri:String):Bool
 		return invoke("deleteDocument", "(Ljava/lang/String;)Z", [uri], false);
 
@@ -195,6 +233,30 @@ private class CopyHandler #if (lime >= "8.0.0") implements lime.system.JNI.JNISa
 	public function onProgress(count:Int, file:String):Void {
 		if (progress != null)
 			progress(count, file);
+	}
+
+	@:keep
+	#if (lime >= "8.0.0") @:runOnMainThread #end
+	public function onComplete(count:Int, error:String):Void {
+		if (complete != null)
+			complete(count, error);
+	}
+}
+
+private class ZipHandler #if (lime >= "8.0.0") implements lime.system.JNI.JNISafety #end {
+	private var complete:(Int, String) -> Void;
+	private var progress:(Float, Float, String) -> Void;
+
+	public function new(complete:(Int, String) -> Void, progress:(Float, Float, String) -> Void) {
+		this.complete = complete;
+		this.progress = progress;
+	}
+
+	@:keep
+	#if (lime >= "8.0.0") @:runOnMainThread #end
+	public function onProgress(read:Float, total:Float, file:String):Void {
+		if (progress != null)
+			progress(read, total, file);
 	}
 
 	@:keep

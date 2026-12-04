@@ -1,6 +1,12 @@
 Changelog
 =========
 
+1.17.0 (??/??/2026)
+-------------------
+
+- Added `FileManager.extractZip` to extract a zip picked with the document picker straight into a folder, with progress, an optional root folder to strip and protection against entries that leave the target folder
+- Added `FileManager.listZip` and `FileManager.commonRoot` to look inside a picked zip before extracting it
+
 1.16.0 (??/??/2026)
 -------------------
 
