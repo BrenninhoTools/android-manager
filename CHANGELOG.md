@@ -1,6 +1,11 @@
 Changelog
 =========
 
+1.16.0 (??/??/2026)
+-------------------
+
+- Added `os.SystemTheme` with the Material You system colors on Android 12 and newer (`color(palette, shade)`, `accent`, `accentDark`, `accentLight`, `background`, `palette()`), `dynamicColors`, `darkMode` and the contrast level on Android 14 and newer
+
 1.15.0 (??/??/2026)
 -------------------
 
