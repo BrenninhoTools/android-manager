@@ -67,6 +67,7 @@ Great, now you can use the library!
 | `androidmanager.content.Storage` | Volumes, SD card, space, game folder picker, public folders (Downloads, Documents...), async copy, move, delete, zip and unzip |
 | `androidmanager.content.Assets` | Read, list and extract files from the APK assets, with multithreaded batch copies, progress and failed file reports |
 | `androidmanager.content.Share` | Share files, multiple files and text, target specific apps and know which app was chosen |
+| `androidmanager.content.IncomingFiles` | Files opened with or shared to the app, from the launch intent and later intents |
 | `androidmanager.view.Screenshot` | Screenshots to file, gallery, base64 or `Image`, crop, scale, share and screenshot detection |
 | `androidmanager.provider.Settings` | Read system/secure/global settings and open settings screens |
 | `androidmanager.os.CrashReporter` | Crash reports for Java exceptions and Haxe critical errors with breadcrumbs, custom keys and state, why the app last closed (crash, native crash, ANR, low memory...) with ANR traces on Android 11+, logcat and Android logging |
@@ -528,6 +529,15 @@ MediaPicker.capturePhoto(Context.cacheDir + "/photo.jpg", saved -> if (saved) sh
 ```
 
 `AudioRecorder` needs `<haxedef name="ANDROID_MANAGER_MICROPHONE" />` so the manifest asks for `RECORD_AUDIO`, and asks for the permission by itself before recording. `MediaPicker` uses the Photo Picker on Android 11+ when the system has it and the file picker otherwise, so it needs no storage permission. Photos and videos from the camera must be saved inside the app's own folders.
+
+## Incoming files
+
+```haxe
+IncomingFiles.onFiles.add(files -> for (file in IncomingFiles.consume(["zip"])) importMod(IncomingFiles.copyTo(file, Context.cacheDir + "/incoming")));
+IncomingFiles.start();
+```
+
+`start()` reads the launch intent and listens for new ones, so files that opened the game are not lost. Add intent filters for VIEW or SEND with the mime types you want in the project, the library does not declare them.
 
 ## Example
 

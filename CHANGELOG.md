@@ -1,6 +1,12 @@
 Changelog
 =========
 
+1.18.0 (??/??/2026)
+-------------------
+
+- Added `content.IncomingFiles` to receive files opened with or shared to the app (VIEW, SEND, SEND_MULTIPLE and EDIT), from the launch intent and later intents, with name, extension, mime type and size, `onFiles`, `onLink` and `onText`, `pending()`/`consume()` filtered by extension, `copyTo()` and `isZip()`
+- Intent data now includes the `EXTRA_STREAM` uris of shared files
+
 1.17.0 (??/??/2026)
 -------------------
 

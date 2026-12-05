@@ -161,12 +161,28 @@ public class Utils {
                         uris.put(uri.toString());
                 }
             }
+            Object stream = intent.getExtras() != null ? intent.getExtras().get(Intent.EXTRA_STREAM) : null;
+            if (stream instanceof Uri)
+                addUri(uris, (Uri) stream);
+            else if (stream instanceof java.util.List) {
+                for (Object item : (java.util.List<?>) stream)
+                    if (item instanceof Uri)
+                        addUri(uris, (Uri) item);
+            }
             json.put("uris", uris);
             json.put("extras", bundleToJson(intent.getExtras()));
         } catch (Exception e) {
             Log.e(LOG_TAG, e.toString());
         }
         return json;
+    }
+
+    private static void addUri(JSONArray uris, Uri uri) {
+        String value = uri.toString();
+        for (int i = 0; i < uris.length(); i++)
+            if (value.equals(uris.optString(i)))
+                return;
+        uris.put(value);
     }
 
     public static String error(String message) {
